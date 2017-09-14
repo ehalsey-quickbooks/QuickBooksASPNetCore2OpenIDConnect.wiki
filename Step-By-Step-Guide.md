@@ -109,8 +109,32 @@ Now that we've added the code to save your QBO tokens you'll be able to see them
 ## Add Code to Show Customers
 Now that we have saved our access token we can use them to make an QBO API call
 
-### Add a class file for our Customer related POCO classes.  Later we'll use NewtonSoft Json library to convert the Json we get back from QBO in to C# classes so that they are easier to work with.
+### Add Class File for Customer Related POCO Classes
+Later we'll use NewtonSoft Json library to convert the Json we get back from QBO in to C# classes so that they are easier to work with.
 
-I like using 
+I like using [json2csharp](http://json2csharp.com/) to automatically generate C# classes from Json samples.  You could of course build these classes manually or extract the data you want from the Json string if you prefer.
+
+You can get sample Json using the [QBO API Exporer](https://developer.intuit.com/v2/apiexplorer?apiname=V3QBO).  Our web app is going to query customers using the /query API endpoint so generate a query using the API Explorer that we can then copy and paste in to json2csharp.
+![API Explorer](https://user-images.githubusercontent.com/14900980/30434725-d219048a-991c-11e7-896d-1b9140da713a.png)
+
+Paste results in json2csharp and click Generate
+![json2csharp](https://user-images.githubusercontent.com/14900980/30434722-d2064caa-991c-11e7-990d-a525944d7725.png)
+
+Copy and paste the generated C# sharp code in to a new class file in your project
+![POCO Class](https://user-images.githubusercontent.com/14900980/30434726-d2194b20-991c-11e7-82f7-d1da7954991e.png)
+
+Add the following Razor Page and code behind where we'll display customers.
+[Index.cshtml](https://github.com/ehalsey-quickbooks/QuickBooksASPNetCore2OpenIDConnect/blob/master/QuickBooksASPNetCore2OpenIDConnect/Pages/QuickBooks/Customer/Index.cshtml)
+[Index.cshtml.cs](https://github.com/ehalsey-quickbooks/QuickBooksASPNetCore2OpenIDConnect/blob/master/QuickBooksASPNetCore2OpenIDConnect/Pages/QuickBooks/Customer/Index.cshtml.cs)
+
+The Razor page is pretty self explanatory but let's take a look at the code in the code behind.
+
+The ```OnGetAsync(string realmId)``` method contains the code that makes an HttpWebRequest to the QBO API using the access token. [OnGetAsync](https://github.com/ehalsey-quickbooks/QuickBooksASPNetCore2OpenIDConnect/blob/c913f88d2c978951f7e41b9b269bbc9ee84c6740/QuickBooksASPNetCore2OpenIDConnect/Pages/QuickBooks/Customer/Index.cshtml.cs#L33)
+
+** Verify API Call is Working
+Now if you run your web app and navigate to /QuickBooks/Customer?RealmId=[your company/realm id] you should see a list of customers from your company
+![Web App showing customers from QuickBooks](https://user-images.githubusercontent.com/14900980/30434724-d20f8202-991c-11e7-8563-677a87a76c29.png)
+
+That's all there is to it.  Please leave comments and let me know if you have any suggestions or questions.
 
 

@@ -1,4 +1,116 @@
+## Create a new .NET Core Web App
 This step by step assumes you are using [Visual Studio 2017 version 15.3](https://www.visualstudio.com/en-us/news/releasenotes/vs2017-relnotes)
+![Project Picker](https://user-images.githubusercontent.com/14900980/30434721-d2043ca8-991c-11e7-9289-5f4237408978.png)
 
-Create a new .NET Core Web App
+## Select Web Application.  
+Make sure .NET Core and ASP.NET Core 2.0 is selected then click Change Authentication
+![Choose Web App](https://user-images.githubusercontent.com/14900980/30434743-d261d57a-991c-11e7-8929-9713ef69ad35.png)
+
+## Select Individual User Accounts.
+This will add the required middleware, database tables and pages/controllers for user management
+![Change auth](https://user-images.githubusercontent.com/14900980/30434742-d25d3d08-991c-11e7-91e0-475010a488b0.png)
+
+## Edit Startup.cs
+### Add using statement
+```csharp
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+```
+### Add OpenId Connect Middleware
+Add the code below to the ConfigureServices method to configure the OpenId Connect Provider so that we can use single sign-on (SSO) to the Intuit OAuth 2.0 server.  It should be placed above the services.AddMvc() line.  
+```csharp
+            services.AddAuthentication(sharedOptions => { })
+                .AddCookie()
+                .AddOpenIdConnect("QuickBooks", "QuickBooks", openIdConnectOptions =>
+                {
+                    openIdConnectOptions.Authority = "QuickBooks";
+                    openIdConnectOptions.UseTokenLifetime = true;
+                    openIdConnectOptions.ClientId = ""; //client id & client secret need to be set w/ your app keys
+                    openIdConnectOptions.ClientSecret = "";
+                    openIdConnectOptions.ResponseType = OpenIdConnectResponseType.Code;
+                    openIdConnectOptions.MetadataAddress = "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration/";    //development path
+                    openIdConnectOptions.ProtocolValidator.RequireNonce = false;
+                    openIdConnectOptions.SaveTokens = true;
+                    openIdConnectOptions.GetClaimsFromUserInfoEndpoint = true;
+                    openIdConnectOptions.Scope.Add("openid");
+                    openIdConnectOptions.Scope.Add("phone");
+                    openIdConnectOptions.Scope.Add("email");
+                    openIdConnectOptions.Scope.Add("address");
+                    openIdConnectOptions.Scope.Add("com.intuit.quickbooks.accounting");
+                    openIdConnectOptions.Scope.Add("com.intuit.quickbooks.payment");
+                });
+```
+Make sure to set openIdConnectOptions.ClientId and openIdConnectOptions.ClientSecret with your app ClientId and ClientSecret from the [Intuit Developer Portal](https://developer.intuit.com/v2/ui#/app/dashboard) (1)
+![Keys on dev portal](https://user-images.githubusercontent.com/14900980/30437838-7f368a64-9924-11e7-975e-e98a69576583.png)
+
+## Add the Redirect URI
+Run the web app and copy the web app URL (it may be different than what you see in the screenshot).  
+(2) Add your web apps URL plus /signin-oidc to the list of Redirect URI's on the developer portal
+![Redirect URI](https://user-images.githubusercontent.com/14900980/30437838-7f368a64-9924-11e7-975e-e98a69576583.png)
+**NOTE:** The /signin-oidc is a magic path used by the OpenId Connect middleware for the callback from Intuit.
+
+## Test Single Sign-On
+You will now be able to click the Log in link on your web app and you should see QuickBooks under the Use another service to log in.
+![Use another service to log in](https://user-images.githubusercontent.com/14900980/30434740-d258e88e-991c-11e7-9ee9-f0b2eb0485d1.png)
+
+Log in to QBO
+![Log in to QuickBooks](https://user-images.githubusercontent.com/14900980/30434741-d25c2968-991c-11e7-9eca-e579e771bb50.png)
+
+Select your company
+![Select QuickBooks company](https://user-images.githubusercontent.com/14900980/30434738-d248148c-991c-11e7-9735-38ae54b1af5b.png)
+
+Authorize your app
+![Authorize app](https://user-images.githubusercontent.com/14900980/30434737-d2469b16-991c-11e7-9b5a-ee3a09fa451c.png)
+
+Register your new account in your web app.  This creates a user and maps the QuickBooks user to that user account
+![Register your new account](https://user-images.githubusercontent.com/14900980/30434736-d245d50a-991c-11e7-8707-94cbfe5a81e9.png)
+
+You can confirm your log in as it will show your email in the upper right hand corner (1)
+![confirm your log in](https://user-images.githubusercontent.com/14900980/30434734-d241a890-991c-11e7-9fd6-5683b62962f1.png)
+
+Verify that the new account is mapped to QBO (1)
+![Verify that the new account is mapped](https://user-images.githubusercontent.com/14900980/30434731-d22fb220-991c-11e7-909a-6cc7b536ecda.png)
+
+## Now What??
+This is great but normally you want to do something in QBO now that we have authenticated and authorized with Intuit.  Most API calls require an access token that proves we have been authenticated and authorized to call the API
+Fortunately the OpenId Connect Provider automatically provides the access token and refresh token via the OpenId Connect authorization flow.  [Details on OpenId Connect flow](https://developer.intuit.com/docs/0100_quickbooks_online/0100_essentials/000500_authentication_and_authorization/implement_single_sign-on_with_openid).
+
+## Update External Login to Save Tokens
+One line needs to be added so that the tokens received as part of the authorization flow are saved when someone logs in.
+
+Add the following line to the OnGetCallbackAsync method in the /Pages/Account/ExternalLogin.cshtml.cs file.
+```csharp
+await _signInManager.UpdateExternalAuthenticationTokensAsync(info);
+```
+should now look like
+![OnGetCallbackAsync code](https://user-images.githubusercontent.com/14900980/30439846-bcc9d598-9929-11e7-9383-d0e39fbfba36.png)
+
+## Delete New Account from Identity Database
+Since our account has already been registered, we will want to delete it so we can re-register in order to verify we are saving the tokens now.
+
+### Find and delete the user created in the identity database AspNetUsers table
+1. Open appSettings.json
+2. Find the database specified in the DefaultConnection string
+3. Expand the database
+![Identity Database](https://user-images.githubusercontent.com/14900980/30440689-279325c6-992c-11e7-8a1a-ffe4760f2c15.png)
+
+### Delete the account from the AspNetUsers table
+![AspNetUsers table](https://user-images.githubusercontent.com/14900980/30440690-27967690-992c-11e7-9e3a-35b6e5b62b17.png)
+
+## Register Again
+Run your web app
+Log in via QuickBooks option
+Authenticate and authorize
+Confirm you are logged in
+
+## Review the tokens
+Now that we've added the code to save your QBO tokens you'll be able to see them in the AspNetUserTokens table
+![AspNetUserTokens](https://user-images.githubusercontent.com/14900980/30437844-80a649ca-9924-11e7-8ec5-572c30a486ff.png)
+
+## Add Code to Show Customers
+Now that we have saved our access token we can use them to make an QBO API call
+
+### Add a class file for our Customer related POCO classes.  Later we'll use NewtonSoft Json library to convert the Json we get back from QBO in to C# classes so that they are easier to work with.
+
+I like using 
+
 

@@ -1,10 +1,11 @@
-## Create a new .NET Core Web App
+## Create a new .NET Core Web App Visual Studio Project
 This step by step assumes you are using [Visual Studio 2017 version 15.3](https://www.visualstudio.com/en-us/news/releasenotes/vs2017-relnotes)
 ![Project Picker](https://user-images.githubusercontent.com/14900980/30434721-d2043ca8-991c-11e7-9289-5f4237408978.png)
 
-## Select Web Application.  
-Make sure .NET Core and ASP.NET Core 2.0 is selected then click Change Authentication
-![Choose Web App](https://user-images.githubusercontent.com/14900980/30434743-d261d57a-991c-11e7-8929-9713ef69ad35.png)
+## Select Web Application 
+(1) Make sure to select Web Application and .NET Core and ASP.NET Core 2.0 are selected then 
+(2) Click Change Authentication
+![Choose Web Application](https://user-images.githubusercontent.com/14900980/30442625-d8623824-9931-11e7-9284-46fe8c2cffc4.png)
 
 ## Select Individual User Accounts.
 This will add the required middleware, database tables and pages/controllers for user management
